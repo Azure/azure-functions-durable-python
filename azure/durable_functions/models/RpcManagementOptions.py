@@ -5,6 +5,7 @@ from azure.durable_functions.constants import DATETIME_STRING_FORMAT
 from azure.durable_functions.models.OrchestrationRuntimeStatus import OrchestrationRuntimeStatus
 
 from .utils.entity_utils import EntityId
+from .utils.url_utils import encode_path_segment, encode_url_component
 
 
 class RpcManagementOptions:
@@ -34,7 +35,8 @@ class RpcManagementOptions:
     @staticmethod
     def _add_arg(query: List[str], name: str, value: Any):
         if value:
-            query.append(f'{name}={value}')
+            # `,` and `:` are legal in a query and used by status lists and timestamps.
+            query.append(f'{name}={encode_url_component(value, safe=",:")}')
 
     @staticmethod
     def _add_date_arg(query: List[str], name: str, value: Optional[datetime]):
@@ -66,7 +68,8 @@ class RpcManagementOptions:
         if self.entity_Id:
             url = f'{base_url}{EntityId.get_entity_id_url_path(self.entity_Id)}'
         else:
-            url = f"{base_url}instances/{self._instance_id if self._instance_id else ''}"
+            instance_id = encode_path_segment(self._instance_id) if self._instance_id else ''
+            url = f"{base_url}instances/{instance_id}"
 
         query: List[str] = []
 

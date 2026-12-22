@@ -6,6 +6,17 @@ and yanked-release status are based on the
 
 ## Unreleased
 
+### Fixed
+
+- Percent-encoded instance IDs, entity names and keys, function names, event
+  names, operation names, and other caller-supplied values in Durable client
+  RPC URLs, and instance IDs in HTTP management URLs. Values containing
+  characters such as `#`, `?`, `&`, `%`, or `+` are no longer misinterpreted.
+  Pass raw values: any that were encoded by the caller are now encoded twice.
+- Durable client calls now raise `ValueError` for an instance ID, entity name or
+  key, function name, or event name of `.` or `..`, which URL parsers resolve as
+  relative path segments and would otherwise redirect the request.
+
 ## 1.7.0 - 2026-07-30
 
 ### Added
