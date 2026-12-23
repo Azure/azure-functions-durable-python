@@ -1,3 +1,6 @@
+from .url_utils import encode_path_segment
+
+
 class EntityId:
     """EntityId.
 
@@ -76,9 +79,10 @@ class EntityId:
         Returns
         -------
         str:
-            A url path of the EntityId
+            A url path of the EntityId, with its name and key percent-encoded
         """
-        return f'entities/{entity_id.name}/{entity_id.key}'
+        return f'entities/{encode_path_segment(entity_id.name)}/' \
+               f'{encode_path_segment(entity_id.key)}'
 
     def __str__(self) -> str:
         """Print the string representation of this EntityId.

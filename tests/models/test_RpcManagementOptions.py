@@ -43,7 +43,7 @@ def test_just_the_strings():
     connection_name = 'my_connection'
     options = RpcManagementOptions(connection_name=connection_name, task_hub_name=task_hub_name)
     result = options.to_url(RPC_BASE_URL)
-    expected = f"{RPC_BASE_URL}instances/?connectionName={connection_name}&taskHub={task_hub_name}"
+    expected = f"{RPC_BASE_URL}instances/?connection={connection_name}&taskHub={task_hub_name}"
 
     assert_urls_match(expected=expected, result=result)
 
