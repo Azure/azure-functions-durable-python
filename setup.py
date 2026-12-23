@@ -62,12 +62,12 @@ setup(
     python_requires='>=3.10,<4',
     install_requires=[
         'azure-functions>=1.12.0',
-        'aiohttp>=3.14.1',
+        'aiohttp>=3.14.4',
         'requests>=2.33.0,<3',
         'python-dateutil>=2.8.0',
         'furl>=2.1.0',
-        'opentelemetry-api>=1.32.1',
-        'opentelemetry-sdk>=1.32.1'
+        'opentelemetry-api>=1.45.2',
+        'opentelemetry-sdk>=1.45.2'
     ],
     extra_requires=[
         'flake8==7.1.1',
