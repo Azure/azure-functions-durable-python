@@ -28,6 +28,7 @@ setup(
     name='azure-functions-durable',
     packages=find_packages(exclude=[
         "tests",
+        "tests.*",
         "samples",
         "scripts",
         "azure"
