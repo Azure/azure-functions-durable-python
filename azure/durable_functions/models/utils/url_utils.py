@@ -1,5 +1,9 @@
+import re
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import quote
+
+_INVALID_SEGMENT_CHARACTERS = re.compile(r'[/\\?#\x00-\x1f\x7f-\x9f]')
+_MULTIPLY_DECODED = re.compile('%25|%2B')
 
 
 def encode_url_component(value: Any, safe: str = '') -> str:
@@ -24,7 +28,12 @@ def encode_url_component(value: Any, safe: str = '') -> str:
 
 
 def encode_path_segment(value: Any) -> str:
-    """Percent-encode a value for use as exactly one URL path segment.
+    """Encode a value as one path segment of a Durable extension URL.
+
+    The Functions host, the Durable HTTP handler, and its route matcher each
+    decode the path, and the handler also turns `+` into a space. Literal `%`
+    and `+` characters are therefore escaped further so that they survive. The
+    JavaScript SDK encodes entity keys the same way.
 
     Parameters
     ----------
@@ -34,17 +43,20 @@ def encode_path_segment(value: Any) -> str:
     Raises
     ------
     ValueError
-        When the value is `.` or `..`, or a percent-encoded form such as `%2E%2E`.
-        URL parsers resolve these as relative segments even when percent-encoded,
-        which would change the request target.
+        When the value is `.` or `..`, which URL parsers resolve as relative
+        segments, or contains a slash, backslash, `?`, `#`, or control character, which
+        the Durable extension does not allow in instance IDs or entity keys.
 
     Returns
     -------
     str
-        The percent-encoded value
+        The encoded path segment
     """
-    # The Durable extension decodes the path before parsing it as a URL, so a
-    # literal `%2E%2E` reaches its parser as a dot segment too.
-    if unquote(str(value)) in ('.', '..'):
-        raise ValueError(f"'{value}' cannot be used as a name, key, or ID in a URL path")
-    return encode_url_component(value)
+    segment = str(value)
+    if segment in ('.', '..') or _INVALID_SEGMENT_CHARACTERS.search(segment):
+        raise ValueError(
+            f"{segment!r} cannot be used as a name, key, or ID: it must not be '.' or '..', "
+            "or contain '/', '\\', '?', '#', or control characters")
+    return _MULTIPLY_DECODED.sub(
+        lambda match: '%252525' if match.group() == '%25' else '%252B',
+        encode_url_component(segment))

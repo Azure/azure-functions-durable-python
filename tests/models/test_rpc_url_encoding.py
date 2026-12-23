@@ -1,6 +1,6 @@
 import json
 from unittest.mock import AsyncMock
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote, unquote_plus, urlsplit
 from uuid import UUID
 
 import aiohttp
@@ -9,38 +9,40 @@ from aiohttp import web
 
 from azure.durable_functions.models.DurableOrchestrationClient import DurableOrchestrationClient
 from azure.durable_functions.models.utils.entity_utils import EntityId
+from azure.durable_functions.models.utils.url_utils import encode_path_segment
 from tests.test_utils.constants import RPC_BASE_URL
 
 RAW = "a/b?c#d&e=f%2Fg+h i@é"
-ENC = "a%2Fb%3Fc%23d%26e%3Df%252Fg%2Bh%20i%40%C3%A9"
+SEGMENT = "a&b=c%2Fd+e f@é"
+ENC = "a%26b%3Dc%2525252Fd%252Be%20f%40%C3%A9"
 STATUS = {"name": "n", "instanceId": "i", "createdTime": "2020-01-01T05:00:00Z",
           "lastUpdatedTime": "2020-01-01T05:00:00Z", "runtimeStatus": "Running"}
 
 # (call, response, expected path, expected decoded query)
 OPERATIONS = {
-    "start_new": (lambda c: c.start_new(RAW, RAW, version=RAW), [202, {"id": "i"}],
+    "start_new": (lambda c: c.start_new(SEGMENT, SEGMENT, version=RAW), [202, {"id": "i"}],
                   f"orchestrators/{ENC}/{ENC}", {"version": RAW}),
-    "raise_event": (lambda c: c.raise_event(RAW, RAW, None, RAW, RAW), [202, None],
+    "raise_event": (lambda c: c.raise_event(SEGMENT, SEGMENT, None, RAW, RAW), [202, None],
                     f"instances/{ENC}/raiseEvent/{ENC}", {"taskHub": RAW, "connection": RAW}),
-    "get_status": (lambda c: c.get_status(RAW), [200, STATUS], f"instances/{ENC}", {}),
+    "get_status": (lambda c: c.get_status(SEGMENT), [200, STATUS], f"instances/{ENC}", {}),
     "get_status_by": (lambda c: c.get_status_by(instance_id_prefix=RAW), [200, []],
                       "instances/", {"instanceIdPrefix": RAW}),
-    "purge": (lambda c: c.purge_instance_history(RAW), [200, {"instancesDeleted": 1}],
+    "purge": (lambda c: c.purge_instance_history(SEGMENT), [200, {"instancesDeleted": 1}],
               f"instances/{ENC}", {}),
-    "terminate": (lambda c: c.terminate(RAW, RAW), [202, None],
+    "terminate": (lambda c: c.terminate(SEGMENT, RAW), [202, None],
                   f"instances/{ENC}/terminate", {"reason": RAW}),
-    "suspend": (lambda c: c.suspend(RAW, RAW), [202, None],
+    "suspend": (lambda c: c.suspend(SEGMENT, RAW), [202, None],
                 f"instances/{ENC}/suspend", {"reason": RAW}),
-    "resume": (lambda c: c.resume(RAW, RAW), [202, None],
+    "resume": (lambda c: c.resume(SEGMENT, RAW), [202, None],
                f"instances/{ENC}/resume", {"reason": RAW}),
-    "restart": (lambda c: c.restart(RAW), [202, "i"],
+    "restart": (lambda c: c.restart(SEGMENT), [202, "i"],
                 f"instances/{ENC}/restart", {"restartWithNewInstanceId": "true"}),
-    "rewind": (lambda c: c.rewind(RAW, RAW, RAW, RAW), [202, None],
+    "rewind": (lambda c: c.rewind(SEGMENT, RAW, RAW, RAW), [202, None],
                f"instances/{ENC}/rewind", {"reason": RAW, "taskHub": RAW, "connection": RAW}),
-    "read_entity_state": (lambda c: c.read_entity_state(EntityId(RAW, RAW), RAW, RAW),
+    "read_entity_state": (lambda c: c.read_entity_state(EntityId(SEGMENT, SEGMENT), RAW, RAW),
                           [200, {}], f"entities/{ENC}/{ENC}",
                           {"taskHub": RAW, "connection": RAW}),
-    "signal_entity": (lambda c: c.signal_entity(EntityId(RAW, RAW), RAW, None, RAW, RAW),
+    "signal_entity": (lambda c: c.signal_entity(EntityId(SEGMENT, SEGMENT), RAW, None, RAW, RAW),
                       [202, None], f"entities/{ENC}/{ENC}",
                       {"op": RAW, "taskHub": RAW, "connection": RAW}),
 }
@@ -65,7 +67,7 @@ async def test_rpc_urls_encode_caller_values(binding_string, operation):
     assert url.fragment == ""
 
 
-@pytest.mark.parametrize("segment", [".", "..", "%2E", "%2e%2E", ".%2e"])
+@pytest.mark.parametrize("segment", [".", "..", "a/b", "a\\b", "a?b", "a#b", "a\nb", "a\x85b"])
 @pytest.mark.parametrize("call", [
     lambda c, s: c.start_new(s),
     lambda c, s: c.start_new("fn", s),
@@ -82,7 +84,7 @@ async def test_rpc_urls_encode_caller_values(binding_string, operation):
     lambda c, s: c.signal_entity(EntityId("name", s), "op"),
 ])
 @pytest.mark.asyncio
-async def test_dot_segments_are_rejected_before_sending(binding_string, call, segment):
+async def test_invalid_segments_are_rejected_before_sending(binding_string, call, segment):
     client = DurableOrchestrationClient(binding_string)
     request = AsyncMock()
     client._get_async_request = request
@@ -95,6 +97,18 @@ async def test_dot_segments_are_rejected_before_sending(binding_string, call, se
     request.assert_not_awaited()
 
 
+def decode_like_host(path):
+    """Apply the decoding steps of Kestrel, the Durable handler, and its route matcher."""
+    return unquote(unquote_plus(unquote(path)))
+
+
+@pytest.mark.parametrize("value", [
+    "plain", "guid:0", "a b", "a+b", "100%", "%", "a%20b", "a%2Bb", "a%2Fb", "a%2520b",
+    "%2E%2E", "%252E", "+%2B+", "é日😀", "a@b=c&d;e,f"])
+def test_path_segments_survive_host_decoding(value):
+    assert decode_like_host(encode_path_segment(value)) == value
+
+
 def test_start_new_url_accepts_non_string_instance_id(binding_string):
     instance_id = UUID("2e2568e7-a906-43bd-8364-c81733c5891e")
     client = DurableOrchestrationClient(binding_string)
@@ -104,9 +118,9 @@ def test_start_new_url_accepts_non_string_instance_id(binding_string):
 
 
 def test_management_urls_encode_instance_id_but_not_plain_id(binding_string):
-    payload = DurableOrchestrationClient(binding_string).create_http_management_payload(RAW)
+    payload = DurableOrchestrationClient(binding_string).create_http_management_payload(SEGMENT)
 
-    assert payload.pop("id") == RAW
+    assert payload.pop("id") == SEGMENT
     for url in payload.values():
         assert f"/instances/{ENC}" in urlsplit(url).path
 
@@ -138,14 +152,10 @@ async def test_encoding_survives_aiohttp_url_normalization(binding_string):
                     return [response.status, await response.json()]
 
             client._post_async_request = post
-            await client.signal_entity(EntityId("counter", RAW), RAW)
+            await client.signal_entity(EntityId("counter", SEGMENT), RAW)
     finally:
         await runner.cleanup()
 
     path, _, query = targets[0].partition("?")
-    # aiohttp unescapes characters that are legal in a path, such as `@`, so
-    # compare the decoded path and check that delimiters stayed escaped.
-    assert unquote(path) == f"/durabletask/entities/counter/{RAW}"
-    assert path.count("/") == 4
-    assert "+" not in path
+    assert decode_like_host(path) == f"/durabletask/entities/counter/{SEGMENT}"
     assert parse_qs(query) == {"op": [RAW]}
