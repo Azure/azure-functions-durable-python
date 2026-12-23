@@ -6,6 +6,12 @@ and yanked-release status are based on the
 
 ## Unreleased
 
+### Security
+
+- Raised the minimum versions of `aiohttp` to 3.14.4 and
+  `opentelemetry-api` and `opentelemetry-sdk` to 1.45.2 to address dependency
+  security advisories.
+
 ## 1.8.0 - 2026-12-23
 
 ### Upgrade notes
