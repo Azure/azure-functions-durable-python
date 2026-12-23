@@ -6,6 +6,21 @@ and yanked-release status are based on the
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-23
+
+### Upgrade notes
+
+- **IDs and keys containing `+` or percent-encoded text now refer to different
+  instances and entities.** Earlier versions sent these values in a form that the
+  Durable extension decoded, so an entity key of `alice+tag@example.com` passed
+  to the Durable client was stored as `alice tag@example.com`, and an instance
+  ID of `a%20b` was stored as `a b`. The client now uses the exact value, so it
+  no longer finds instances or entities stored under the decoded one. To reach
+  them, pass the decoded value, such as `alice tag@example.com`. During a rolling
+  deployment, old and new versions of an app can target different instances or
+  entities for the same value. Values without `+` or `%` are not affected by this
+  change.
+
 ### Fixed
 
 - Encoded instance IDs, entity names and keys, function names, event names,
@@ -21,6 +36,10 @@ and yanked-release status are based on the
 - `read_entity_state` and `signal_entity` now honor `connection_name`. It was
   sent under a query parameter name that the Durable extension ignores, so the
   default connection was used instead.
+- HTTP management URLs now keep the query string supplied by the Functions host
+  unchanged, and the instance ID is substituted only in the instance path
+  segment. Previously, text in the host name, path prefix, or query string that
+  matched the placeholder could also be replaced.
 
 ## 1.7.0 - 2026-07-30
 
