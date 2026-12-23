@@ -6,6 +6,22 @@ and yanked-release status are based on the
 
 ## Unreleased
 
+### Fixed
+
+- Encoded instance IDs, entity names and keys, function names, event names,
+  operation names, and other caller-supplied values in Durable client RPC URLs,
+  and instance IDs in HTTP management URLs. Path values containing characters
+  such as `%`, `+`, or `&` now reach the intended target. Pass raw values: any
+  that were already percent-encoded are now treated as literal text.
+- Durable client calls and HTTP management URL helpers now raise `ValueError`
+  for an instance ID, entity name or key, function name, or event name that is
+  `.` or `..`, or that contains `/`, `\`, `?`, `#`, or control characters. Most
+  of these already failed or reached the wrong target, but some, such as event
+  names and existing entity keys containing `\`, may have worked before.
+- `read_entity_state` and `signal_entity` now honor `connection_name`. It was
+  sent under a query parameter name that the Durable extension ignores, so the
+  default connection was used instead.
+
 ## 1.7.0 - 2026-07-30
 
 ### Added

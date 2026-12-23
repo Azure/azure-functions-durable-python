@@ -17,6 +17,7 @@ from ..models.DurableOrchestrationBindings import DurableOrchestrationBindings
 from .utils.http_utils import get_async_request, post_async_request, delete_async_request
 from .utils.entity_utils import EntityId
 from .utils.df_serialization import df_dumps
+from .utils.url_utils import encode_path_segment, encode_url_component
 
 
 class DurableOrchestrationClient:
@@ -416,7 +417,8 @@ class DurableOrchestrationClient:
         PurgeHistoryResult
             The results of the request to delete the orchestration instance
         """
-        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/{instance_id}"
+        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/" \
+                      f"{encode_path_segment(instance_id)}"
         response = await self._delete_async_request(request_url)
         return self._parse_purge_instance_history_response(response)
 
@@ -477,8 +479,8 @@ class DurableOrchestrationClient:
         -------
         None
         """
-        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/{instance_id}/" \
-                      f"terminate?reason={quote(reason)}"
+        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/" \
+                      f"{encode_path_segment(instance_id)}/terminate?reason={quote(reason)}"
         response = await self._post_async_request(
             request_url,
             None,
@@ -678,7 +680,8 @@ class DurableOrchestrationClient:
         index = url.path.rfind(placeholder)
         if index < 0:
             return value
-        path = url.path[:index] + instance_id + url.path[index + len(placeholder):]
+        path = url.path[:index] + encode_path_segment(instance_id) \
+            + url.path[index + len(placeholder):]
         return url._replace(path=path).geturl()
 
     @staticmethod
@@ -701,9 +704,10 @@ class DurableOrchestrationClient:
     def _get_start_new_url(
             self, instance_id: Optional[str], orchestration_function_name: str,
             version: Optional[str] = None) -> str:
-        instance_path = f'/{instance_id}' if instance_id is not None else ''
+        instance_path = f'/{encode_path_segment(instance_id)}' \
+            if instance_id is not None else ''
         request_url = f'{self._orchestration_bindings.rpc_base_url}orchestrators/' \
-                      f'{orchestration_function_name}{instance_path}'
+                      f'{encode_path_segment(orchestration_function_name)}{instance_path}'
 
         if version is not None:
             request_url += f'?version={quote(version)}'
@@ -714,14 +718,15 @@ class DurableOrchestrationClient:
             self, instance_id: str, event_name: str,
             task_hub_name: Optional[str], connection_name: Optional[str]) -> str:
         request_url = f'{self._orchestration_bindings.rpc_base_url}' \
-                      f'instances/{instance_id}/raiseEvent/{event_name}'
+                      f'instances/{encode_path_segment(instance_id)}/' \
+                      f'raiseEvent/{encode_path_segment(event_name)}'
 
         query: List[str] = []
         if task_hub_name:
-            query.append(f'taskHub={task_hub_name}')
+            query.append(f'taskHub={encode_url_component(task_hub_name)}')
 
         if connection_name:
-            query.append(f'connection={connection_name}')
+            query.append(f'connection={encode_url_component(connection_name)}')
 
         if len(query) > 0:
             request_url += "?" + "&".join(query)
@@ -754,12 +759,13 @@ class DurableOrchestrationClient:
         """
         request_url: str = ""
         if self._orchestration_bindings.rpc_base_url:
-            path = f"instances/{instance_id}/rewind?reason={reason}"
+            path = f"instances/{encode_path_segment(instance_id)}/" \
+                   f"rewind?reason={encode_url_component(reason)}"
             query: List[str] = []
             if not (task_hub_name is None):
-                query.append(f"taskHub={task_hub_name}")
+                query.append(f"taskHub={encode_url_component(task_hub_name)}")
             if not (connection_name is None):
-                query.append(f"connection={connection_name}")
+                query.append(f"connection={encode_url_component(connection_name)}")
             if len(query) > 0:
                 path += "&" + "&".join(query)
 
@@ -808,8 +814,8 @@ class DurableOrchestrationClient:
         -------
         None
         """
-        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/{instance_id}/" \
-                      f"suspend?reason={quote(reason)}"
+        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/" \
+                      f"{encode_path_segment(instance_id)}/suspend?reason={quote(reason)}"
         response = await self._post_async_request(
             request_url,
             None,
@@ -850,8 +856,9 @@ class DurableOrchestrationClient:
             The instance ID of the restarted orchestration.
         """
         restart_with_new_instance_id_str = str(restart_with_new_instance_id).lower()
-        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/{instance_id}/" \
-                      f"restart?restartWithNewInstanceId={restart_with_new_instance_id_str}"
+        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/" \
+                      f"{encode_path_segment(instance_id)}/restart" \
+                      f"?restartWithNewInstanceId={restart_with_new_instance_id_str}"
         response = await self._post_async_request(
             request_url,
             None,
@@ -890,8 +897,8 @@ class DurableOrchestrationClient:
         -------
         None
         """
-        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/{instance_id}/" \
-                      f"resume?reason={quote(reason)}"
+        request_url = f"{self._orchestration_bindings.rpc_base_url}instances/" \
+                      f"{encode_path_segment(instance_id)}/resume?reason={quote(reason)}"
         response = await self._post_async_request(
             request_url,
             None,
