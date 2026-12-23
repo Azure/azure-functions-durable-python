@@ -1,5 +1,5 @@
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 
 def encode_url_component(value: Any, safe: str = '') -> str:
@@ -34,15 +34,17 @@ def encode_path_segment(value: Any) -> str:
     Raises
     ------
     ValueError
-        When the value is `.` or `..`. URL parsers resolve these as relative
-        segments even when percent-encoded, which would change the request target.
+        When the value is `.` or `..`, or a percent-encoded form such as `%2E%2E`.
+        URL parsers resolve these as relative segments even when percent-encoded,
+        which would change the request target.
 
     Returns
     -------
     str
         The percent-encoded value
     """
-    segment = encode_url_component(value)
-    if segment in ('.', '..'):
-        raise ValueError(f"'{segment}' cannot be used as a name, key, or ID in a URL path")
-    return segment
+    # The Durable extension decodes the path before parsing it as a URL, so a
+    # literal `%2E%2E` reaches its parser as a dot segment too.
+    if unquote(str(value)) in ('.', '..'):
+        raise ValueError(f"'{value}' cannot be used as a name, key, or ID in a URL path")
+    return encode_url_component(value)

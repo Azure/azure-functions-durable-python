@@ -1,6 +1,6 @@
 import json
 from unittest.mock import AsyncMock
-from urllib.parse import parse_qs, unquote_plus, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import UUID
 
 import aiohttp
@@ -65,7 +65,7 @@ async def test_rpc_urls_encode_caller_values(binding_string, operation):
     assert url.fragment == ""
 
 
-@pytest.mark.parametrize("segment", [".", ".."])
+@pytest.mark.parametrize("segment", [".", "..", "%2E", "%2e%2E", ".%2e"])
 @pytest.mark.parametrize("call", [
     lambda c, s: c.start_new(s),
     lambda c, s: c.start_new("fn", s),
@@ -143,7 +143,9 @@ async def test_encoding_survives_aiohttp_url_normalization(binding_string):
         await runner.cleanup()
 
     path, _, query = targets[0].partition("?")
-    # The Durable extension decodes `+` in paths as a space, like unquote_plus.
-    assert unquote_plus(path) == f"/durabletask/entities/counter/{RAW}"
+    # aiohttp unescapes characters that are legal in a path, such as `@`, so
+    # compare the decoded path and check that delimiters stayed escaped.
+    assert unquote(path) == f"/durabletask/entities/counter/{RAW}"
     assert path.count("/") == 4
+    assert "+" not in path
     assert parse_qs(query) == {"op": [RAW]}
