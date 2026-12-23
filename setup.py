@@ -32,7 +32,8 @@ setup(
         "scripts",
         "azure"
     ]),
-    use_scm_version=True,
+    version="1.8.0",
+    # Not used for the version, but selects which tracked files go into the sdist.
     setup_requires=['setuptools_scm'],
     author="Azure Functions team at Microsoft Corp.",
     author_email="azurefunctions@microsoft.com",
