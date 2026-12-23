@@ -74,7 +74,7 @@ class RpcManagementOptions:
         query: List[str] = []
 
         self._add_arg(query, 'taskHub', self._task_hub_name)
-        self._add_arg(query, 'connectionName', self._connection_name)
+        self._add_arg(query, 'connection', self._connection_name)
         self._add_arg(query, 'showInput', self._show_input)
         self._add_arg(query, 'showHistory', self._show_history)
         self._add_arg(query, 'showHistoryOutput', self._show_history_output)

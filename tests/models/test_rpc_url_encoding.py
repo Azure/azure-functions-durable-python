@@ -39,10 +39,10 @@ OPERATIONS = {
                f"instances/{ENC}/rewind", {"reason": RAW, "taskHub": RAW, "connection": RAW}),
     "read_entity_state": (lambda c: c.read_entity_state(EntityId(RAW, RAW), RAW, RAW),
                           [200, {}], f"entities/{ENC}/{ENC}",
-                          {"taskHub": RAW, "connectionName": RAW}),
+                          {"taskHub": RAW, "connection": RAW}),
     "signal_entity": (lambda c: c.signal_entity(EntityId(RAW, RAW), RAW, None, RAW, RAW),
                       [202, None], f"entities/{ENC}/{ENC}",
-                      {"op": RAW, "taskHub": RAW, "connectionName": RAW}),
+                      {"op": RAW, "taskHub": RAW, "connection": RAW}),
 }
 
 

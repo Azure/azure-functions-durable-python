@@ -16,6 +16,9 @@ and yanked-release status are based on the
 - Durable client calls now raise `ValueError` for an instance ID, entity name or
   key, function name, or event name of `.` or `..`, which URL parsers resolve as
   relative path segments and would otherwise redirect the request.
+- `read_entity_state` and `signal_entity` now honor `connection_name`. It was
+  sent under a query parameter name that the Durable extension ignores, so the
+  default connection was used instead.
 
 ## 1.7.0 - 2026-07-30
 
