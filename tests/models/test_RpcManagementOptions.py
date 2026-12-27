@@ -1,5 +1,5 @@
 from furl import furl
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from azure.durable_functions.models import OrchestrationRuntimeStatus
 from azure.durable_functions.models.RpcManagementOptions import RpcManagementOptions
@@ -64,6 +64,16 @@ def test_two_runtime_status():
     expected = f"{RPC_BASE_URL}instances/?runtimeStatus=Running,Completed"
 
     assert_urls_match(expected=expected, result=result)
+
+
+def test_aware_creation_time_filters_are_converted_to_utc():
+    options = RpcManagementOptions(
+        created_time_from=datetime(2024, 3, 1, 0, 15, tzinfo=timezone(timedelta(hours=5, minutes=30))),
+        created_time_to=datetime(2024, 3, 1, 23, 45, tzinfo=timezone(timedelta(hours=-4))),
+    )
+    expected = (f"{RPC_BASE_URL}instances/?createdTimeFrom=2024-02-29T18:45:00.000000Z"
+                "&createdTimeTo=2024-03-02T03:45:00.000000Z")
+    assert_urls_match(expected=expected, result=options.to_url(RPC_BASE_URL))
 
 
 def test_datetime_status():
