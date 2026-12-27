@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, List, Optional
 
 from azure.durable_functions.constants import DATETIME_STRING_FORMAT
@@ -41,6 +41,8 @@ class RpcManagementOptions:
     @staticmethod
     def _add_date_arg(query: List[str], name: str, value: Optional[datetime]):
         if value:
+            if value.utcoffset() is not None:
+                value = value.astimezone(timezone.utc)
             date_as_string = value.strftime(DATETIME_STRING_FORMAT)
             RpcManagementOptions._add_arg(query, name, date_as_string)
 
