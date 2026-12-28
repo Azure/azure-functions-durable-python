@@ -12,6 +12,11 @@ and yanked-release status are based on the
   `opentelemetry-api` and `opentelemetry-sdk` to 1.45.2 to address dependency
   security advisories.
 
+### Fixed
+
+- An entity operation that sets no result no longer returns the result of an
+  earlier operation in the same batch.
+
 ## 1.8.0 - 2026-12-23
 
 ### Upgrade notes

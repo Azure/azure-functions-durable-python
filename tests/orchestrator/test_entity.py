@@ -112,6 +112,13 @@ def set_then_get_entity(context):
     elif operation == "get":
         context.set_result(context.get_state(lambda: 0))
 
+def get_or_delete_entity(context):
+    """Entity where only the "get" operation sets a result."""
+    if context.operation_name == "get":
+        context.set_result(context.get_state())
+    elif context.operation_name == "delete":
+        context.destruct_on_exit()
+
 def noop_entity(context):
     """Entity operation that never reads or writes state. Used to verify that
     pre-existing persisted state is passed through verbatim (and not
@@ -244,6 +251,19 @@ def test_entity_untouched_raw_state_is_not_double_encoded():
     assert result["entityState"] == raw_state
     # ...and must still round-trip back to the original value.
     assert json.loads(result["entityState"]) == {"count": 5}
+
+def test_entity_result_does_not_leak_into_later_operations():
+    """An operation that sets no result must not return the result of an
+    earlier operation in the same batch.
+    """
+    batch = []
+    add_to_batch(batch, name="get")
+    add_to_batch(batch, name="delete")
+    context_builder = EntityContextBuilder(batch=batch, state=json.dumps(5))
+
+    result = get_entity_state_result(context_builder, get_or_delete_entity)
+
+    assert [json.loads(r["result"]) for r in result["results"]] == [5, None]
 
 def test_entity_signal_then_call_with_pystein():
     """Tests that a simple counter entity outputs the correct value
