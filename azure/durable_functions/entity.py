@@ -60,6 +60,8 @@ class Entity:
                     raise InternalEntityException(message)
                 context._operation = operation
                 context._input = operation_data["input"]
+                # the context is shared by the whole batch
+                context._result = None
                 self.fn(context)
                 result = context._result
 
