@@ -10,7 +10,7 @@ from azure.durable_functions.models.DurableOrchestrationClient \
 from azure.durable_functions.models.DurableOrchestrationStatus import DurableOrchestrationStatus
 from tests.conftest import replace_stand_in_bits
 from tests.test_utils.constants import RPC_BASE_URL
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 TEST_INSTANCE_ID = '2e2568e7-a906-43bd-8364-c81733c5891e'
 TEST_CREATED_TIME = '2020-01-01T05:00:00Z'
@@ -894,3 +894,15 @@ async def test_start_new_passes_none_when_no_invocation_id(binding_string):
 
     await client.start_new(function_name)
     assert mock_request.received_invocation_id is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("operation_input, expected_body", [
+    (None, None), (3, "3"), (0, "0"), (False, "false"), ("", '""'), ([], "[]")])
+async def test_signal_entity_sends_falsy_input(binding_string, operation_input, expected_body):
+    client = DurableOrchestrationClient(binding_string)
+    client._post_async_request = AsyncMock(return_value=[202, None])
+
+    await client.signal_entity(df.EntityId("counter", "key"), "set", operation_input)
+
+    assert client._post_async_request.await_args.args[1] == expected_body

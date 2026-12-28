@@ -12,6 +12,11 @@ and yanked-release status are based on the
   `opentelemetry-api` and `opentelemetry-sdk` to 1.45.2 to address dependency
   security advisories.
 
+### Fixed
+
+- `DurableOrchestrationClient.signal_entity` now sends falsy inputs such as `0`,
+  `False`, `""`, and `[]` instead of dropping them.
+
 ## 1.8.0 - 2026-12-23
 
 ### Upgrade notes

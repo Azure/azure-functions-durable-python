@@ -601,7 +601,7 @@ class DurableOrchestrationClient:
 
         response = await self._post_async_request(
             request_url,
-            json.dumps(operation_input) if operation_input else None,
+            json.dumps(operation_input) if operation_input is not None else None,
             trace_parent,
             trace_state,
             self._function_invocation_id)
