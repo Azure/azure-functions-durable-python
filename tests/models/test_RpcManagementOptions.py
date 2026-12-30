@@ -38,6 +38,12 @@ def test_instance_id_with_optional_booleans():
     assert_urls_match(expected=expected, result=result)
 
 
+def test_hide_input_with_history():
+    options = RpcManagementOptions(instance_id='test1234', show_history=True, show_input=False)
+    expected = f"{RPC_BASE_URL}instances/test1234?showHistory=True&showInput=False"
+    assert_urls_match(expected, options.to_url(RPC_BASE_URL))
+
+
 def test_just_the_strings():
     task_hub_name = 'my_hub'
     connection_name = 'my_connection'

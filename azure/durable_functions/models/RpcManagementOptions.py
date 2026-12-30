@@ -75,7 +75,9 @@ class RpcManagementOptions:
 
         self._add_arg(query, 'taskHub', self._task_hub_name)
         self._add_arg(query, 'connection', self._connection_name)
-        self._add_arg(query, 'showInput', self._show_input)
+        # The runtime includes input by default, so False must be sent explicitly.
+        if self._show_input is not None:
+            self._add_arg(query, 'showInput', str(self._show_input))
         self._add_arg(query, 'showHistory', self._show_history)
         self._add_arg(query, 'showHistoryOutput', self._show_history_output)
         self._add_date_arg(query, 'createdTimeFrom', self._created_time_from)

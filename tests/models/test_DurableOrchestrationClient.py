@@ -183,6 +183,19 @@ def test_create_check_status_response(binding_string):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("show_input", [True, False])
+async def test_get_status_sends_explicit_show_input(binding_string, show_input):
+    url = f"{RPC_BASE_URL}instances/{TEST_INSTANCE_ID}?showInput={show_input}"
+    mock_request = MockRequest(expected_url=url, response=[200, dict(runtimeStatus="Completed")])
+    client = DurableOrchestrationClient(binding_string)
+    client._get_async_request = mock_request.get
+
+    result = await client.get_status(TEST_INSTANCE_ID, show_input=show_input)
+
+    assert result.runtime_status.name == "Completed"
+
+
+@pytest.mark.asyncio
 async def test_get_202_get_status_success(binding_string):
     mock_request = MockRequest(expected_url=f"{RPC_BASE_URL}instances/{TEST_INSTANCE_ID}",
                                response=[202, dict(createdTime=TEST_CREATED_TIME,

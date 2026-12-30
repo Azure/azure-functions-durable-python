@@ -294,7 +294,7 @@ class DurableOrchestrationClient:
 
     async def get_status(self, instance_id: str, show_history: bool = False,
                          show_history_output: bool = False,
-                         show_input: bool = False) -> DurableOrchestrationStatus:
+                         show_input: Optional[bool] = None) -> DurableOrchestrationStatus:
         """Get the status of the specified orchestration instance.
 
         Parameters
@@ -306,7 +306,7 @@ class DurableOrchestrationClient:
         show_history_output: bool
             Boolean marker for including output in the execution history response.
         show_input: bool
-            Boolean marker for including the input in the response.
+            Whether to include the input in the response. Omit to use the runtime default.
 
         Returns
         -------
