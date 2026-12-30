@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from azure.durable_functions.models.ReplaySchema import ReplaySchema
 from .orchestrator_test_utils \
     import assert_orchestration_state_equals, get_orchestration_state_result, assert_valid_schema
@@ -48,7 +50,7 @@ def add_hello_suborch_action(state: OrchestratorState, input_: str):
 
 
 def add_hello_suborch_completed_events(
-        context_builder: ContextBuilder, id_: int, result: str):
+        context_builder: ContextBuilder, id_: int, result: str | None):
     context_builder.add_sub_orchestrator_started_event(name="HelloSubOrchestrator", id_=id_,input_="")
     context_builder.add_orchestrator_completed_event()
     context_builder.add_orchestrator_started_event()
@@ -93,3 +95,39 @@ def test_call_suborchestrator_by_name():
 
     assert_valid_schema(result)
     assert_orchestration_state_equals(expected, result)
+
+
+def test_sub_orchestrator_with_none_result():
+    def parent(context):
+        value = yield context.call_sub_orchestrator("HelloSubOrchestrator", "Tokyo")
+        return [value]
+
+    builder = ContextBuilder('test_sub_orchestrator_with_none_result')
+    add_hello_suborch_completed_events(builder, 0, None)
+
+    with patch("azure.durable_functions.models.TaskOrchestrationExecutor.df_loads") as loads:
+        result = get_orchestration_state_result(builder, parent)
+
+    loads.assert_not_called()
+    expected = base_expected_state([None])
+    add_hello_suborch_action(expected, 'Tokyo')
+    expected._is_done = True
+    assert_valid_schema(result)
+    assert_orchestration_state_equals(expected.to_json(), result)
+
+
+def test_orchestrator_without_explicit_return():
+    def parent(context):
+        yield context.call_sub_orchestrator("HelloSubOrchestrator", "Tokyo")
+
+    builder = ContextBuilder('test_orchestrator_without_explicit_return')
+    add_hello_suborch_completed_events(builder, 0, '"Hello Tokyo!"')
+
+    result = get_orchestration_state_result(builder, parent)
+
+    expected = base_expected_state()
+    add_hello_suborch_action(expected, 'Tokyo')
+    expected._is_done = True
+    assert_valid_schema(result)
+    assert "output" not in result
+    assert_orchestration_state_equals(expected.to_json(), result)
