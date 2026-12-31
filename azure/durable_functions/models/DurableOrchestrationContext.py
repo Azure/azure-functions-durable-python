@@ -22,7 +22,7 @@ from azure.durable_functions.models.ReplaySchema import ReplaySchema
 import json
 import datetime
 import inspect
-from typing import DefaultDict, List, Any, Dict, Optional, Tuple, Union, Callable
+from typing import DefaultDict, List, Any, Dict, Optional, Tuple, Union, Callable, cast
 from uuid import UUID, uuid5, NAMESPACE_URL, NAMESPACE_OID
 from datetime import timezone
 
@@ -651,8 +651,8 @@ class DurableOrchestrationContext:
         """Return true if continue_as_new was called."""
         return self._continue_as_new_flag
 
-    def create_timer(self, fire_at: datetime.datetime) -> TaskBase:
-        """Create a Timer Task to fire after at the specified deadline.
+    def create_timer(self, fire_at: datetime.datetime) -> Union[TimerTask, LongTimerTask]:
+        """Create a cancellable timer that fires at the specified deadline.
 
         Parameters
         ----------
@@ -661,8 +661,8 @@ class DurableOrchestrationContext:
 
         Returns
         -------
-        TaskBase
-            A Durable Timer Task that schedules the timer to wake up the activity
+        TimerTask or LongTimerTask
+            A timer that wakes up the orchestrator at the deadline unless cancelled.
         """
         if (self._replay_schema.value >= ReplaySchema.V3.value
                 and self._maximum_short_timer_duration
@@ -676,7 +676,7 @@ class DurableOrchestrationContext:
 
         action = CreateTimerAction(fire_at)
         task = self._generate_task(action, task_constructor=TimerTask)
-        return task
+        return cast(TimerTask, task)
 
     def wait_for_external_event(self, name: str,
                                 expected_type: Optional[type] = None) -> TaskBase:

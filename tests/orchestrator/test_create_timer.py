@@ -1,4 +1,6 @@
+from azure.durable_functions.models.DurableOrchestrationContext import DurableOrchestrationContext
 from azure.durable_functions.models.ReplaySchema import ReplaySchema
+from azure.durable_functions.models.Task import LongTimerTask, TimerTask
 from azure.durable_functions.models.actions.WhenAnyAction import WhenAnyAction
 from tests.test_utils.ContextBuilder import ContextBuilder
 from .orchestrator_test_utils \
@@ -7,6 +9,12 @@ from azure.durable_functions.models.actions.CreateTimerAction import CreateTimer
 from azure.durable_functions.models.OrchestratorState import OrchestratorState
 from azure.durable_functions.constants import DATETIME_STRING_FORMAT
 from datetime import datetime, timedelta, timezone
+from typing import Union, get_type_hints
+
+
+def test_create_timer_return_type():
+    hints = get_type_hints(DurableOrchestrationContext.create_timer)
+    assert hints["return"] == Union[TimerTask, LongTimerTask]
 
 
 def base_expected_state(output=None, replay_schema: ReplaySchema = ReplaySchema.V1) -> OrchestratorState:
