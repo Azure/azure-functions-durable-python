@@ -182,11 +182,19 @@ class DurableEntityContext:
         Any
             The input for the current operation
         """
-        input_ = None
         req_input = self._input
-        req_input = json.loads(req_input)
-        input_ = None if req_input is None else df_loads(req_input, expected_type=expected_type)
-        return input_
+        if req_input is None:
+            return None
+        decoded = json.loads(req_input)
+        if decoded is None:
+            return None
+
+        # Entity calls from the Python SDK wrap their serialized input in a
+        # JSON string. HTTP signals with application/json can instead supply
+        # serialized JSON values directly. Preserve the legacy string
+        # encoding and pass direct values through the same typed decoder.
+        serialized = decoded if isinstance(decoded, str) else req_input
+        return df_loads(serialized, expected_type=expected_type)
 
     def set_result(self, result: Any) -> None:
         """Set the result (return value) of the entity.
